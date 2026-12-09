@@ -12,6 +12,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import org.voltdb.VoltTable;
+import org.voltdb.chargingdemo.BaseChargingDemo;
 import org.voltdb.chargingdemo.UserTransactionState;
 import org.voltdb.client.ClientResponse;
 import org.voltdb.client.ProcedureCallback;
@@ -55,11 +56,13 @@ public class AddCreditCallback implements ProcedureCallback {
 
                 }
             } else {
+                BaseChargingDemo.shc.incCounter(BaseChargingDemo.CALL_FAILED);
                 // Mark transaction as finished anyway, or this user is never used again
                 userTransactionState.endTran();
                 msg("AddCreditCallback user=" + userTransactionState.id + ":" + arg0.getAppStatusString());
             }
         } else {
+            BaseChargingDemo.shc.incCounter(BaseChargingDemo.CALL_FAILED);
             // Mark transaction as finished anyway, or this user is never used again
             userTransactionState.endTran();
             msg("AddCreditCallback user=" + userTransactionState.id + ":" + arg0.getStatusString());
