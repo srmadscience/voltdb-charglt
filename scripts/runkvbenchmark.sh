@@ -10,6 +10,9 @@
 
 . $HOME/.profile
 
+# .vdbhostnames may list hosts one per line or comma separated: turn either into a comma separated list
+HOSTS=`tr -s '\n' ',' < $HOME/.vdbhostnames | sed 's/^,//;s/,$//'`
+
 ST=$1
 MX=$2
 INC=$3
@@ -47,8 +50,8 @@ do
 
 	DT=`date '+%Y%m%d_%H%M'`
 	echo "Starting a $DURATION second run at ${ST} Transactions Per Second"
-	echo `date` java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  `cat $HOME/.vdbhostnames`  ${USERCOUNT} ${CT} $DURATION 60 $JSONSIZE $DELTAPROP >> $HOME/logs/activity.log
-	java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  `cat $HOME/.vdbhostnames`  ${USERCOUNT} ${CT} $DURATION 60 $JSONSIZE $DELTAPROP 
+	echo `date` java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  ${HOSTS}  ${USERCOUNT} ${CT} $DURATION 60 $JSONSIZE $DELTAPROP >> $HOME/logs/activity.log
+	java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  ${HOSTS}  ${USERCOUNT} ${CT} $DURATION 60 $JSONSIZE $DELTAPROP 
 	if
                 [ "$?" = "1" ]
         then

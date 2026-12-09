@@ -10,6 +10,9 @@
 
 . $HOME/.profile
 
+# .vdbhostnames may list hosts one per line or comma separated: turn either into a comma separated list
+HOSTS=`tr -s '\n' ',' < $HOME/.vdbhostnames | sed 's/^,//;s/,$//'`
+
 USERCOUNT=4000000
 
 cd
@@ -21,7 +24,7 @@ sqlcmd --servers=vdb1 < create_db.sql
 cd ../scripts
 $HOME/bin/reload_dashboards.sh ChargeLt.json
 
-java  ${JVMOPTS}  -jar $HOME/bin/addtodeploymentdotxml.jar `cat $HOME/.vdbhostnames`  deployment $HOME/voltdb-charglt/scripts/export_and_import.xml
+java  ${JVMOPTS}  -jar $HOME/bin/addtodeploymentdotxml.jar ${HOSTS}  deployment $HOME/voltdb-charglt/scripts/export_and_import.xml
 
 cd ../jars
-java ${JVMOPTS} -jar CreateChargingDemoData.jar `cat $HOME/.vdbhostnames`  $USERCOUNT 30 100000
+java ${JVMOPTS} -jar CreateChargingDemoData.jar ${HOSTS}  $USERCOUNT 30 100000

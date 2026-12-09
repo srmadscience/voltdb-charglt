@@ -8,8 +8,11 @@
 #  https://opensource.org/licenses/MIT.
 # 
 
+# .vdbhostnames may list hosts one per line or comma separated: turn either into a comma separated list
+HOSTS=`tr -s '\n' ',' < $HOME/.vdbhostnames | sed 's/^,//;s/,$//'`
+
 KPORT=9092
-KHOSTS=`cat $HOME/.vdbhostnames | sed '1,$s/,/:'${KPORT}',/g'`:${KPORT}
+KHOSTS=`echo ${HOSTS} | sed '1,$s/,/:'${KPORT}',/g'`:${KPORT}
 
 if 
 	[ "$1" = "START" ]

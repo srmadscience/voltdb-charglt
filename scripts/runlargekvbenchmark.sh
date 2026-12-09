@@ -10,6 +10,9 @@
 
 . $HOME/.profile
 
+# .vdbhostnames may list hosts one per line or comma separated: turn either into a comma separated list
+HOSTS=`tr -s '\n' ',' < $HOME/.vdbhostnames | sed 's/^,//;s/,$//'`
+
 
 ST=$1
 MX=$2
@@ -62,8 +65,8 @@ do
 	do
 
 		echo Starting thread $T at ${EACH_TPS}  KTPS...
-		echo `date` java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  `cat $HOME/.vdbhostnames`  ${USERCOUNT} ${EACH_TPS} $DURATION 60 $JSONSIZE $DELTAPROP >> $HOME/logs/activity.log
-		java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  `cat $HOME/.vdbhostnames`  ${USERCOUNT} ${EACH_TPS} $DURATION 60 $JSONSIZE $DELTAPROP > $HOME/logs/${DT}_kv_`uname -n`_${CT}_${T}.lst  & 
+		echo `date` java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  ${HOSTS}  ${USERCOUNT} ${EACH_TPS} $DURATION 60 $JSONSIZE $DELTAPROP >> $HOME/logs/activity.log
+		java ${JVMOPTS}  -jar ChargingDemoKVStore.jar  ${HOSTS}  ${USERCOUNT} ${EACH_TPS} $DURATION 60 $JSONSIZE $DELTAPROP > $HOME/logs/${DT}_kv_`uname -n`_${CT}_${T}.lst  & 
 		T=`expr $T + 1`
 		sleep 1
 
