@@ -113,13 +113,13 @@ We used a cluster with the following configuration:
 - Default settings for [command log flush interval](https://docs.voltactivedata.com/UsingVoltDB/CmdLogConfig.php).
 - Sitesperhost set to default value of 8.
 - 20,000,000 users
-- Use the script [sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runbenchmark.sh) to run 5 instances at the same time
+- Use the script [runlargebenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runlargebenchmark.sh) to run 5 instances at the same time
 
 ### Goal
 
 - Run 166,666 or more transactions per second.
 - 99th percentile latency needs to be 10ms or under.
-- The transactions will be  80% &quot;[Report Usage and Reserve More](https://github.com/srmadscience/voltdb-charglt/blob/master/src/chargingdemoprocs/ReportQuotaUsage.java)&quot; and 20% &quot;[Add Credit](https://github.com/srmadscience/voltdb-charglt/blob/master/src/chargingdemoprocs/AddCredit.java)&quot;
+- The transactions will be  80% &quot;[Report Usage and Reserve More](https://github.com/srmadscience/voltdb-charglt/blob/master/serverSrc/chargingdemoprocs/ReportQuotaUsage.java)&quot; and 20% &quot;[Add Credit](https://github.com/srmadscience/voltdb-charglt/blob/master/serverSrc/chargingdemoprocs/AddCredit.java)&quot;
 - We will also call &quot;showCurrentAllocations&quot; and &quot;getTotalBalance&quot; every 10 seconds.
 
 ### Steps
@@ -142,34 +142,48 @@ cd voltdb-charglt/ddl
 
 sqlcmd --servers=vdb1 &lt; [create_db.sql](https://github.com/srmadscience/voltdb-charglt/blob/master/ddl/create_db.sql)
 
-Note that this code loads a jar file from voltdb-chargingdemo/jars.
+Note that this loads the stored procedures from voltdb-charglt/jars/voltdb-chargingdemo.jar, so run it from the ddl directory.
 
 ### Run ChargingDemo
 
-ChargingDemo lives in a JAR file called &#39;voltdb-chargingdemo-client.jar&#39; and takes the following parameters:
+The client is four programs, each in its own JAR file in [jars](https://github.com/srmadscience/voltdb-charglt/tree/master/jars):
+
+| JAR | What it does | Parameters |
+| --- | --- | --- |
+| CreateChargingDemoData.jar | Creates the users. Run this first. | hostnames recordcount tpms initialcredit |
+| ChargingDemoTransactions.jar | Runs the charging benchmark: `ReportQuotaUsage`, plus `AddCredit` when a user runs low | hostnames recordcount tpms durationseconds queryseconds |
+| ChargingDemoKVStore.jar | Runs the key-value benchmark: lock a user, then update them | hostnames recordcount tpms durationseconds queryseconds jsonsize deltaproportion |
+| DeleteChargingDemoData.jar | Deletes the users and their data | hostnames tpms |
 
 | Name | Purpose | Example |
 | --- | --- | --- |
 | hostnames | Comma delimited list of nodes that make up your VoltDB cluster | vdb1,vdb2,vdb3 |
-| recordcount | How many users. | 200000 |
-| offset | Used when we want to run multiple copies of ChargingDemo with different users. If recordcount is 2500000 calling a second copy of ChargingDemo with an offset of 3000000 will lead it to creating users in the range 3000000 to 5500000 | 0 |
-| tpms | How many transactions per millisecond you want to achieve. Note that a single instance of ChargingDemo will only have a single VoltDB client, which will limit it to around 200 TPMS. To go beyond this you need to run more than one copy. | 83 |
-| task | One of:DELETE - deletes users and dataUSERS - creates usersTRANSACTIONS - does testrun OrRUN - Does DELETE, USERS and then TRANSACTIONS | RUN |
-| loblength | How long the arbitrary JSON payload is | 10 |
-| durationseconds | How long TRANSACTIONS runs for in seconds | 300 |
-| queryseconds | How often we query to check allocations and balances in seconds, along with an arbitrary query of a single user. | 10 |
-| initialcredit | How much credit users start with. A high value for this will reduce the number of times AddCredit is called. | 1000 |
-| addcreditinterval | How often we add credit based on the number of transactions we are doing - a value of &#39;6&#39; means every 6th transaction will be AddCredit. A value of 0 means that AddCredit is only called for a user when &#39;initialcredit&#39; is run down to zero. | 6 |
+| recordcount | How many users. Use the same value for every program. | 200000 |
+| tpms | How many transactions per millisecond you want to achieve. A single copy of a program has a single VoltDB client, which limits it to around 200 TPMS. To go beyond this, run more than one copy. | 83 |
+| initialcredit | Users start with a random amount of credit up to this. A high value reduces the number of times AddCredit is called. | 1000 |
+| durationseconds | How long the benchmark runs for, in seconds | 300 |
+| queryseconds | How often we query to check allocations and balances, along with an arbitrary query of a single user, in seconds | 10 |
+| jsonsize | How long the arbitrary JSON payload is | 100 |
+| deltaproportion | Percentage of key-value updates that change only the loyalty number instead of sending the whole payload | 50 |
 
-An invocation of the demo looks like this:
+For example:
 
-java -jar ../jars/voltdb-chargingdemo-client.jar vdb1,vdb2,vdb3 1000000 1000000 32 RUN 10 300 10 100000 5
+```
+cd voltdb-charglt/jars
+java -jar CreateChargingDemoData.jar vdb1,vdb2,vdb3 200000 30 1000
+java -jar ChargingDemoTransactions.jar vdb1,vdb2,vdb3 200000 83 300 10
+java -jar ChargingDemoKVStore.jar vdb1,vdb2,vdb3 200000 83 300 10 100 50
+java -jar DeleteChargingDemoData.jar vdb1,vdb2,vdb3 30
+```
 
+The benchmarks print a `GREPABLE SUMMARY` line, and exit with status 1 and `UNABLE_TO_MEET_REQUESTED_TPS` if they got less than 90% of the requested TPMS.
 
+The [scripts](https://github.com/srmadscience/voltdb-charglt/tree/master/scripts) directory has wrappers for these, which read the host names from `$HOME/.vdbhostnames`, one per line or comma separated, and log to `$HOME/logs`. They will need to be tweaked in order for you to use them.
 
-To make things easier we use a file called &quot;[runbenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runbenchmark.sh)&quot;, which creates the users and then runs the workload at increasing intervals and puts the results in a file. Note that runbenchmark.sh will need to be tweaked in order for you to use it.
-
-&quot;[runbenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runbenchmark.sh)&quot; can be persuaded to do a series of runs at increasing TPS levels and put the results in a file for later analysis, which is what we did.
+* [setup.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/setup.sh) creates the schema and 4,000,000 users. Otherwise, create users with [add_users.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/add_users.sh) `usercount tpms max_credit` before running a benchmark.
+* [runbenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runbenchmark.sh) `start_tps max_tps increment usercount` runs `ChargingDemoTransactions` at increasing TPMS levels until it can't keep up, which is what we did. It doesn't create users.
+* [runkvbenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runkvbenchmark.sh) does the same for `ChargingDemoKVStore`.
+* [runlargebenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runlargebenchmark.sh) and [runlargekvbenchmark.sh](https://github.com/srmadscience/voltdb-charglt/blob/master/scripts/runlargekvbenchmark.sh) run several copies at once, to go past one client's limit.
 
 ### Sample Results
 
