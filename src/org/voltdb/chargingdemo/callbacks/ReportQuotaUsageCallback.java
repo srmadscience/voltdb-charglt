@@ -99,11 +99,15 @@ public class ReportQuotaUsageCallback implements ProcedureCallback {
 
             } else {
                 // We got an app status code we weren't expecting... should never happen..
+                // Mark transaction as finished anyway, or this user is never used again
+                userTransactionState.endTran();
                 BaseChargingDemo.msg(
                         "ReportUsageCreditCallback user=" + userTransactionState.id + ":" + arg0.getAppStatusString());
             }
         } else {
             // We got some form of Volt error code.
+            // Mark transaction as finished anyway, or this user is never used again
+            userTransactionState.endTran();
 
             shc.reportLatency(BaseChargingDemo.REPORT_QUOTA_USAGE + "FAIL", startNanos,
                     BaseChargingDemo.REPORT_QUOTA_USAGE + "FAIL", BaseChargingDemo.HISTOGRAM_SIZE_MS);

@@ -55,9 +55,13 @@ public class AddCreditCallback implements ProcedureCallback {
 
                 }
             } else {
+                // Mark transaction as finished anyway, or this user is never used again
+                userTransactionState.endTran();
                 msg("AddCreditCallback user=" + userTransactionState.id + ":" + arg0.getAppStatusString());
             }
         } else {
+            // Mark transaction as finished anyway, or this user is never used again
+            userTransactionState.endTran();
             msg("AddCreditCallback user=" + userTransactionState.id + ":" + arg0.getStatusString());
         }
     }
