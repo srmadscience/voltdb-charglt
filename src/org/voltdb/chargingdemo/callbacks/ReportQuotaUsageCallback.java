@@ -99,6 +99,7 @@ public class ReportQuotaUsageCallback implements ProcedureCallback {
 
             } else {
                 // We got an app status code we weren't expecting... should never happen..
+                shc.incCounter(BaseChargingDemo.CALL_FAILED);
                 // Mark transaction as finished anyway, or this user is never used again
                 userTransactionState.endTran();
                 BaseChargingDemo.msg(
@@ -106,6 +107,7 @@ public class ReportQuotaUsageCallback implements ProcedureCallback {
             }
         } else {
             // We got some form of Volt error code.
+            shc.incCounter(BaseChargingDemo.CALL_FAILED);
             // Mark transaction as finished anyway, or this user is never used again
             userTransactionState.endTran();
 

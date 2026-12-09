@@ -166,6 +166,7 @@ public class UserKVState implements ProcedureCallback {
             }
 
         } else {
+            shc.incCounter(BaseChargingDemo.CALL_FAILED);
             BaseChargingDemo.msg("UserKVState.clientCallback: got status of " + arg0.getStatusString());
         }
 
