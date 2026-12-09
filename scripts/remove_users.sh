@@ -10,6 +10,9 @@
 
 . $HOME/.profile
 
+# .vdbhostnames may list hosts one per line or comma separated: turn either into a comma separated list
+HOSTS=`tr -s '\n' ',' < $HOME/.vdbhostnames | sed 's/^,//;s/,$//'`
+
 TPS=200
 
 cd
@@ -17,5 +20,5 @@ mkdir logs 2> /dev/null
 
 cd voltdb-charglt
 cd jars
-echo `date` java  ${JVMOPTS}  -jar DeleteChargingDemoData.jar  `cat $HOME/.vdbhostnames`  $TPS >> $HOME/logs/activity.log
-java  ${JVMOPTS}  -jar DeleteChargingDemoData.jar  `cat $HOME/.vdbhostnames`  $TPS
+echo `date` java  ${JVMOPTS}  -jar DeleteChargingDemoData.jar  ${HOSTS}  $TPS >> $HOME/logs/activity.log
+java  ${JVMOPTS}  -jar DeleteChargingDemoData.jar  ${HOSTS}  $TPS
